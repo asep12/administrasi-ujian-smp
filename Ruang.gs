@@ -6,9 +6,10 @@ function getDataPembagianRuang(mode) {
   const counts = _jumlahSiswaPerTingkat();
   const capacities = _kapasitasDenah();
   const active = levels.filter(level => counts[level] > 0);
-  if (mode === '7-8-9') {
-    const triplePlan = _rencanaTigaTingkat(counts, capacities.side);
-    return { valid: true, mode, levels, counts, triple: true, roomPlans: triplePlan.plans, tripleGroups: triplePlan.groups, tripleSingles: { '7': 0, '8': 0, '9': 0 }, singleCapacity: capacities.single, sideCapacity: capacities.side };
+  if (levels.length === 3) {
+    const triplePlan = _rencanaTigaTingkat(counts, capacities.side, levels);
+    const tripleSingles = Object.fromEntries(levels.map(level => [level, 0]));
+    return { valid: true, mode: levels.join('-'), levels, counts, triple: true, roomPlans: triplePlan.plans, tripleGroups: triplePlan.groups, tripleSingles, singleCapacity: capacities.single, sideCapacity: capacities.side };
   }
   if (!active.length) return { valid: false, message: 'Tidak ada siswa pada tingkat yang dipilih.' };
   const paired = active.length === 2;
@@ -18,7 +19,7 @@ function getDataPembagianRuang(mode) {
     const capacity = paired ? capacities.side : capacities.single;
     allocations[level] = total ? _bagiRata(total, Math.ceil(total / capacity)) : [];
   });
-  return { valid: true, mode, levels, counts, allocations, singleCapacity: capacities.single, sideCapacity: capacities.side };
+  return { valid: true, mode: levels.join('-'), levels, counts, allocations, singleCapacity: capacities.single, sideCapacity: capacities.side };
 }
 
 function simpanPembagianRuang(data) {
@@ -100,22 +101,18 @@ function simpanPembagianRuang(data) {
   }
 }
 
-function _tingkatMode(mode) {
-  const modes = { '7-8': ['7', '8'], '8-9': ['8', '9'], '7-9': ['7', '9'], '7-8-9': ['7', '8', '9'], '7': ['7'], '8': ['8'], '9': ['9'] };
-  if (!mode || !modes[mode]) throw new Error('Mode tingkat tidak dikenal.');
-  return modes[mode];
-}
-
-function _rencanaTigaTingkat(counts, capacity) {
+// Tiga tingkat [x, y, z]: grup a = x+z, b = y+z, c = x+y (untuk SMP: 7+9, 8+9, 7+8).
+function _rencanaTigaTingkat(counts, capacity, levels) {
+  const [x, y, z] = levels || ['7', '8', '9'];
   const groupCounts = { a: 10, b: 8, c: 10 };
-  while ((counts['7'] || 0) > capacity * (groupCounts.a + groupCounts.c)) groupCounts.c++;
-  while ((counts['8'] || 0) > capacity * (groupCounts.b + groupCounts.c)) groupCounts.c++;
-  while ((counts['9'] || 0) > capacity * (groupCounts.a + groupCounts.b)) groupCounts.b++;
+  while ((counts[x] || 0) > capacity * (groupCounts.a + groupCounts.c)) groupCounts.c++;
+  while ((counts[y] || 0) > capacity * (groupCounts.b + groupCounts.c)) groupCounts.c++;
+  while ((counts[z] || 0) > capacity * (groupCounts.a + groupCounts.b)) groupCounts.b++;
   const plans = [];
-  [['7', '9', groupCounts.a], ['8', '9', groupCounts.b], ['7', '8', groupCounts.c]].forEach(([left, right, total]) => {
+  [[x, z, groupCounts.a], [y, z, groupCounts.b], [x, y, groupCounts.c]].forEach(([left, right, total]) => {
     for (let i = 0; i < total; i++) plans.push({ leftLevel: left, rightLevel: right, leftCount: 0, rightCount: 0 });
   });
-  ['7', '8', '9'].forEach(level => {
+  [x, y, z].forEach(level => {
     const eligible = plans.map((plan, index) => ({ plan, index })).filter(item => item.plan.leftLevel === level || item.plan.rightLevel === level);
     const amounts = _bagiRata(counts[level] || 0, eligible.length);
     eligible.forEach((item, index) => {
@@ -131,9 +128,9 @@ function _simpanPembagianTigaTingkat(ss, siswa, ruang, values, levels, counts, r
   const plans = data && data.roomPlans;
   if (!Array.isArray(plans) || !plans.length) throw new Error('Rencana ruang tiga tingkat belum diisi.');
   const capacity = _kapasitasDenah().side;
-  const totals = { '7': 0, '8': 0, '9': 0 };
+  const totals = Object.fromEntries(levels.map(level => [level, 0]));
   const placed = {};
-  const cursor = { '7': 0, '8': 0, '9': 0 };
+  const cursor = Object.fromEntries(levels.map(level => [level, 0]));
   plans.forEach((plan, roomIndex) => {
     const left = String(plan.leftLevel || '');
     const right = String(plan.rightLevel || '');
@@ -141,7 +138,7 @@ function _simpanPembagianTigaTingkat(ss, siswa, ruang, values, levels, counts, r
     const rightCount = Number(plan.rightCount);
     if (!levels.includes(left) || (right && (!levels.includes(right) || left === right))) throw new Error('Pasangan tingkat pada ruang ' + (roomIndex + 1) + ' tidak valid.');
     const single = !right;
-    if (![leftCount, rightCount].every(value => Number.isSafeInteger(value) && value >= 0) || (single ? rightCount !== 0 || leftCount > capacity * 2 : leftCount + rightCount > capacity * 2)) throw new Error('Jumlah siswa ruang ' + (roomIndex + 1) + ' melebihi kapasitas 40 siswa.');
+    if (![leftCount, rightCount].every(value => Number.isSafeInteger(value) && value >= 0) || (single ? rightCount !== 0 || leftCount > capacity * 2 : leftCount + rightCount > capacity * 2)) throw new Error('Jumlah siswa ruang ' + (roomIndex + 1) + ' melebihi kapasitas ' + (capacity * 2) + ' siswa.');
     const shared = !single && (leftCount > capacity || rightCount > capacity);
     [[left, leftCount, single ? 'tunggal' : 'kiri'], [right, rightCount, 'kanan']].forEach(([level, amount, side], sideIndex) => {
       if (!level) return;
@@ -167,12 +164,12 @@ function _simpanPembagianTigaTingkat(ss, siswa, ruang, values, levels, counts, r
 function _jumlahSiswaPerTingkat() {
   const sheet = SpreadsheetApp.getActive().getSheetByName('SISWA');
   const lastRow = sheet.getLastRow();
-  const counts = { '7': 0, '8': 0, '9': 0 };
+  const counts = {};
   if (lastRow > 1) {
     sheet.getRange(2, 1, lastRow - 1, 5).getDisplayValues().forEach(row => {
       if (row.slice(0, 4).every(value => value.trim() === '')) return;
       const level = row[4].trim();
-      if (Object.prototype.hasOwnProperty.call(counts, level)) counts[level]++;
+      if (level) counts[level] = (counts[level] || 0) + 1;
     });
   }
   return counts;

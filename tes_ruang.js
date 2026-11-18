@@ -2,7 +2,25 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+vm.runInThisContext(fs.readFileSync('Jenjang.gs', 'utf8'));
 vm.runInThisContext(fs.readFileSync('Ruang.gs', 'utf8'));
+
+// Label kelas: angka dan Romawi menghasilkan tingkat angka yang sama.
+[['7A', '7', '7A'], ['7 a', '7', '7A'], ['VII A', '7', 'VII A'], ['VIIIB', '8', 'VIIIB'], ['Kelas IX-1', '9', 'IX-1'],
+ ['X IPA 1', '10', 'X IPA 1'], ['XI2', '11', 'XI2'], ['12 MIPA 3', '12', '12 MIPA 3'], ['4 B', '4', '4B'], ['VI', '6', 'VI']]
+  .forEach(([input, tingkat, label]) => assert.deepEqual(_parseKelas(input), { tingkat, label }, input));
+['', '71', '7A!', 'ABC'].forEach(input => assert.equal(_parseKelas(input), null, input));
+assert.equal(_normalisasiTingkat('VIII'), '8');
+assert.equal(_normalisasiTingkat(''), '');
+assert.deepEqual(_tingkatMode('9-7', 'SMP'), ['7', '9']);
+assert.deepEqual(_tingkatMode('10-11-12', 'SMA'), ['10', '11', '12']);
+assert.deepEqual(_tingkatMode('5', 'SD'), ['5']);
+assert.throws(() => _tingkatMode('7-10', 'SMP'), /tidak dikenal/);
+assert.throws(() => _tingkatMode('1-2-3-4', 'SD'), /satu sampai tiga/);
+const rencanaSma = _rencanaTigaTingkat({ '10': 300, '11': 280, '12': 250 }, 20, ['10', '11', '12']);
+assert.deepEqual([...new Set(rencanaSma.plans.map(plan => plan.leftLevel + '+' + plan.rightLevel))], ['10+12', '11+12', '10+11']);
+['10', '11', '12'].forEach(level => assert.equal(rencanaSma.plans.reduce((sum, plan) => sum + (plan.leftLevel === level ? plan.leftCount : plan.rightLevel === level ? plan.rightCount : 0), 0), { '10': 300, '11': 280, '12': 250 }[level]));
+
 vm.runInThisContext(fs.readFileSync('DenahLogic.gs', 'utf8'));
 assert.deepEqual(_bagiRata(38, 2), [19, 19]);
 assert.deepEqual(_bagiRata(37, 2), [19, 18]);

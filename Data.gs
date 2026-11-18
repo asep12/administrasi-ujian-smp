@@ -1,12 +1,16 @@
 function getDataMulai() {
-  const sheet = SpreadsheetApp.getActive().getSheetByName('CONFIG');
-  if (!sheet) throw new Error('Sheet CONFIG belum tersedia. Jalankan Setup awal.');
-  const lastRow = sheet.getLastRow();
-  const rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 2).getDisplayValues() : [];
-  const config = Object.fromEntries(rows.map(([key, value]) => [key, value]));
-  const mode = config.mode_tingkat || '7-8';
-  _tingkatMode(mode);
+  const config = _bacaConfig();
+  const jenjang = _kodeJenjang(config.jenjang);
+  let mode = config.mode_tingkat || _modeBawaan(jenjang);
+  try {
+    mode = _tingkatMode(mode, jenjang).join('-');
+  } catch (error) {
+    mode = _modeBawaan(jenjang);
+  }
   return {
+    jenjang,
+    daftarJenjang: Object.keys(JENJANG).map(kode => ({ kode, label: JENJANG[kode].label, tingkat: JENJANG[kode].tingkat })),
+    tingkat: _tingkatJenjang(jenjang),
     mode,
     namaUjian: config.nama_ujian || 'Penilaian Sumatif Akhir Tahun',
     tahunPelajaran: config.tahun_pelajaran || ''
@@ -14,15 +18,16 @@ function getDataMulai() {
 }
 
 function simpanMulai(data) {
-  const mode = data && data.mode;
-  _tingkatMode(mode);
+  const jenjang = String((data && data.jenjang) || '').trim().toUpperCase();
+  if (!JENJANG[jenjang]) throw new Error('Pilih jenjang sekolah: SD, SMP, atau SMA.');
+  const mode = _tingkatMode(data && data.mode, jenjang).join('-');
   const namaUjian = String(data.namaUjian || '').trim();
   const tahunPelajaran = String(data.tahunPelajaran || '').trim();
   if (!namaUjian || !tahunPelajaran) throw new Error('Nama ujian dan tahun pelajaran wajib diisi.');
   const lock = LockService.getDocumentLock();
   if (!lock.tryLock(10000)) throw new Error('Pengaturan ujian sedang diproses. Coba lagi sebentar.');
   try {
-    _simpanConfigEntries({ mode_tingkat: mode, nama_ujian: namaUjian, tahun_pelajaran: tahunPelajaran });
+    _simpanConfigEntries({ jenjang, mode_tingkat: mode, nama_ujian: namaUjian, tahun_pelajaran: tahunPelajaran });
     return { saved: true };
   } catch (error) {
     throw new Error('Pilihan ujian gagal disimpan: ' + error.message);
@@ -45,6 +50,8 @@ function validasiDanRapikanSiswa() {
       throw new Error('Header SISWA tidak sesuai. Data tidak diubah.');
     }
 
+    const jenjang = _jenjangAktif();
+    const allowedLevels = _tingkatJenjang(jenjang);
     const seen = new Map();
     const issues = [];
     const fixes = [];
@@ -62,15 +69,17 @@ function validasiDanRapikanSiswa() {
       induk = induk.trim();
       nama = nama.trim().replace(/\s+/g, ' ');
       lp = lp.trim().toUpperCase();
-      kelas = kelas.trim().toUpperCase().replace(/\s+/g, '');
+      const parsed = _parseKelas(kelas);
+      kelas = parsed ? parsed.label : kelas.trim().toUpperCase().replace(/\s+/g, ' ');
 
       if (!induk) messages.push('Nomor induk kosong.');
       if (/\d+(?:\.\d+)?E[+-]?\d+/i.test(induk)) messages.push('Nomor induk terbaca sebagai notasi ilmiah; periksa sumber data.');
       if (/^\d{9}$/.test(induk)) messages.push('Nomor induk 9 digit perlu diperiksa; aplikasi tidak menambahkan nol otomatis.');
       if (!nama) messages.push('Nama kosong.');
       if (lp !== 'L' && lp !== 'P') messages.push('Jenis kelamin harus L atau P.');
-      const match = kelas.match(/^([789])([A-J])$/);
-      if (!match) messages.push('Kelas tidak dikenal: ' + (kelas || '(kosong)') + '.');
+      const level = parsed && allowedLevels.includes(parsed.tingkat) ? parsed.tingkat : '';
+      if (!parsed) messages.push('Kelas tidak dikenal: ' + (kelas || '(kosong)') + '. Awali dengan tingkat, misalnya 7A, VII A, atau X IPA 1.');
+      else if (!level) messages.push('Kelas ' + kelas + ' (tingkat ' + parsed.tingkat + ') bukan bagian jenjang ' + jenjang + ' (tingkat ' + allowedLevels[0] + '–' + allowedLevels[allowedLevels.length - 1] + ').');
       if (induk && seen.has(induk)) messages.push('Nomor induk ganda dengan baris ' + seen.get(induk) + '.');
       if (induk && !seen.has(induk)) seen.set(induk, sheetRow);
 
@@ -78,9 +87,9 @@ function validasiDanRapikanSiswa() {
       fixed.forEach((value, column) => {
         if (value !== original[column]) fixes.push({ row: sheetRow, field: HEADER_SISWA[column], before: original[column], after: value });
       });
-      if (match) {
-        row[4] = match[1];
-        counts[match[1]] = (counts[match[1]] || 0) + 1;
+      row[4] = level;
+      if (level) {
+        counts[level] = (counts[level] || 0) + 1;
         byClass[kelas] = (byClass[kelas] || 0) + 1;
       }
       row.splice(0, 4, ...fixed);

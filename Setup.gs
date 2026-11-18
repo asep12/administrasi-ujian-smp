@@ -61,6 +61,7 @@ function _seedConfig(sheet) {
     ['alamat_sekolah', 'Jl. Ki Sahal No. 3, Lopang - Serang, Kota Serang 42113'],
     ['nama_ujian', 'Penilaian Sumatif Akhir Tahun'],
     ['tahun_pelajaran', '2025/2026'],
+    ['jenjang', 'SMP'],
     ['mode_tingkat', '7-8'],
     ['tanggal_cetak', ''],
     ['kota', 'Serang'],

@@ -1,6 +1,6 @@
-# Administrasi Ujian SMP
+# Administrasi Ujian Sekolah
 
-Template Google Apps Script untuk administrasi ujian sekolah:
+Template Google Apps Script untuk administrasi ujian sekolah jenjang SD, SMP, dan SMA/SMK:
 
 - validasi data siswa;
 - pembagian ruang;
@@ -17,6 +17,20 @@ Template Google Apps Script untuk administrasi ujian sekolah:
 4. Deploy sebagai Web app.
 
 File data sekolah, konfigurasi deployment, dan aset lokal sengaja tidak disertakan dalam repository ini.
+
+## Jenjang dan penulisan kelas
+
+Jenjang dipilih di layar **Mulai** (tersimpan di `CONFIG` sebagai `jenjang`):
+
+| Jenjang | Tingkat |
+| --- | --- |
+| SD | 1–6 |
+| SMP | 7–9 |
+| SMA | 10–12 |
+
+Satu ujian bisa memakai satu sampai tiga tingkat. Kolom `kelas` di sheet `SISWA` boleh ditulis dengan angka atau angka Romawi, misalnya `7A`, `VII A`, `VII-B`, `Kelas 8C`, `X IPA 1`, `XI.2`, atau `12 MIPA 3`. Aplikasi membaca tingkat di awal kelas lalu mengisi kolom `tingkat` dengan angka (`7`, `10`, dan seterusnya) agar data bisa dikelompokkan. Tulisan kelas tetap seperti aslinya di kartu dan daftar hadir.
+
+Untuk kelas SMA dengan jurusan, beri spasi atau tanda pemisah setelah angka Romawi (`XI IPS 1`, bukan `XIIPS1`). Kolom `tingkat` di sheet `JADWAL` juga boleh diisi angka atau Romawi.
 
 ## Mengganti logo sekolah
 

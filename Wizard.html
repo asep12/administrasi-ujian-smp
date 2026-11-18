@@ -8,7 +8,7 @@
     *{box-sizing:border-box}body{margin:0}.top{height:58px;background:#f8f9fb;border-bottom:1px solid #e0e3e7;display:flex;align-items:center;padding:0 28px;font-size:16px;font-weight:600}
     main{padding:24px 28px}.steps{display:flex;gap:8px;margin-bottom:26px}.step{padding:7px 13px;border-radius:18px;background:#f1f3f4;color:#5f6368}.step.active{background:#1a56c4;color:#fff}
     h1{font-size:21px;margin:0 0 8px}p{line-height:1.5;color:#5f6368;margin:0 0 18px}.notice{padding:15px 17px;border-radius:9px;background:#eef3fd;border:1px solid #9bb7ea;margin-bottom:16px;line-height:1.55}
-    .mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 22px}.mode-option{position:relative;cursor:pointer}.mode-option input{position:absolute;opacity:0}.mode-option span{display:block;min-height:72px;padding:13px;border:1px solid #e0e3e7;border-radius:9px;background:white}.mode-option input:checked+span{border:2px solid #1a56c4;background:#eef3fd;padding:12px}.mode-option input:focus-visible+span{outline:3px solid #8ab4f8;outline-offset:2px}.mode-option strong,.mode-option small{display:block}.mode-option small{margin-top:5px;color:#5f6368;line-height:1.35}
+    .mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 22px}.mode-option{position:relative;cursor:pointer}.mode-option input{position:absolute;opacity:0}.mode-option span{display:block;min-height:72px;padding:13px;border:1px solid #e0e3e7;border-radius:9px;background:white}.mode-option input:checked+span{border:2px solid #1a56c4;background:#eef3fd;padding:12px}.mode-option input:focus-visible+span{outline:3px solid #8ab4f8;outline-offset:2px}.mode-option strong,.mode-option small{display:block}.mode-option small{margin-top:5px;color:#5f6368;line-height:1.35}.mode-option input:disabled+span{opacity:.45;cursor:not-allowed}h2.sub{font-size:14px;margin:4px 0 0}p.hint{margin:-12px 0 18px;font-size:13px}
     .fields{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:18px}.field{display:grid;gap:6px;font-weight:600}.field input{height:42px;padding:0 11px;border:1px solid #c4c7cc;border-radius:6px;font:inherit}.actions{display:flex;justify-content:flex-end;gap:10px}button{min-height:42px;padding:0 16px;border:0;border-radius:6px;background:#1a56c4;color:#fff;font:inherit;font-weight:600;cursor:pointer}button.secondary{border:1px solid #c4c7cc;background:white;color:#202124}button:disabled{opacity:.6;cursor:wait}
     #result{margin-top:18px;max-height:300px;overflow:auto}.summary{padding:12px;background:#f8f9fb;border-radius:7px;margin-bottom:10px}.error{background:#fef7e0;padding:12px;border-radius:7px;margin:8px 0}.fix{color:#137333}ul{padding-left:22px}small{color:#5f6368}[hidden]{display:none!important}
     @media(max-width:640px){main{padding:18px 14px}.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:1fr}}
@@ -22,16 +22,12 @@
     </nav>
     <section id="startScreen">
       <h1>Mulai administrasi ujian</h1>
-      <p>Pilih tingkat yang mengikuti ujian ini, lalu periksa nama ujian dan tahun pelajaran.</p>
-      <div class="mode-grid" role="radiogroup" aria-label="Tingkat ujian">
-        <label class="mode-option"><input type="radio" name="examMode" value="7-8"><span><strong>Tingkat 7 &amp; 8</strong><small>Campuran dua tingkat</small></span></label>
-        <label class="mode-option"><input type="radio" name="examMode" value="8-9"><span><strong>Tingkat 8 &amp; 9</strong><small>Campuran dua tingkat</small></span></label>
-        <label class="mode-option"><input type="radio" name="examMode" value="7-9"><span><strong>Tingkat 7 &amp; 9</strong><small>Campuran dua tingkat</small></span></label>
-        <label class="mode-option"><input type="radio" name="examMode" value="7-8-9"><span><strong>Tingkat 7, 8 &amp; 9</strong><small>Pasangan ruang antar tiga tingkat</small></span></label>
-        <label class="mode-option"><input type="radio" name="examMode" value="7"><span><strong>Tingkat 7 saja</strong><small>Satu tingkat</small></span></label>
-        <label class="mode-option"><input type="radio" name="examMode" value="8"><span><strong>Tingkat 8 saja</strong><small>Satu tingkat</small></span></label>
-        <label class="mode-option"><input type="radio" name="examMode" value="9"><span><strong>Tingkat 9 saja</strong><small>Satu tingkat</small></span></label>
-      </div>
+      <p>Pilih jenjang sekolah dan tingkat yang mengikuti ujian ini, lalu periksa nama ujian dan tahun pelajaran.</p>
+      <h2 class="sub">Jenjang sekolah</h2>
+      <div id="jenjangGrid" class="mode-grid" role="radiogroup" aria-label="Jenjang sekolah"></div>
+      <h2 class="sub">Tingkat yang ujian</h2>
+      <div id="levelGrid" class="mode-grid" role="group" aria-label="Tingkat ujian"></div>
+      <p id="levelHint" class="hint"></p>
       <div class="fields">
         <label class="field">Nama ujian<input id="examName" type="text" autocomplete="off"></label>
         <label class="field">Tahun pelajaran<input id="schoolYear" type="text" placeholder="2025/2026" autocomplete="off"></label>
@@ -42,25 +38,32 @@
     <section id="inputScreen" hidden>
       <h1>Validasi dan rapikan data siswa</h1>
       <p>Tempel data di sheet <b>SISWA</b> pada kolom induk, nama, lp, kelas. Gunakan Paste values only agar nomor induk tidak berubah.</p>
-      <div class="notice">Aplikasi akan merapikan spasi, format kelas dan L/P, serta mengisi tingkat. Baris bermasalah ditandai kuning. Nomor induk 9 digit tidak akan ditebak atau ditambah nol otomatis.</div>
+      <div class="notice">Aplikasi akan merapikan spasi, format kelas dan L/P, serta mengisi tingkat. Kelas boleh ditulis dengan angka atau Romawi, misalnya 7A, VII A, atau X IPA 1; kolom tingkat tetap diisi angka agar data bisa dikelompokkan. Baris bermasalah ditandai kuning. Nomor induk 9 digit tidak akan ditebak atau ditambah nol otomatis.</div>
       <div class="actions"><button class="secondary" onclick="backToStart()">Kembali</button><button id="run" onclick="validateData()">Validasi &amp; Rapikan Data</button></div>
       <section id="result" aria-live="polite"></section>
     </section>
   </main>
   <script>
     function setStep(index){document.querySelectorAll('#stepper .step').forEach((step,i)=>step.classList.toggle('active',i===index))}
+    const ROMAWI=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+    let startData=null;
+    function optionCard(type,name,value,title,note){const label=document.createElement('label');label.className='mode-option';const input=document.createElement('input');input.type=type;input.name=name;input.value=value;const span=document.createElement('span');const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('small');small.textContent=note;span.append(strong,small);label.append(input,span);return label}
+    function renderJenjang(selected){const grid=document.getElementById('jenjangGrid');grid.replaceChildren();startData.daftarJenjang.forEach(item=>{const card=optionCard('radio','jenjang',item.kode,item.kode,item.label+' · tingkat '+item.tingkat[0]+'–'+item.tingkat[item.tingkat.length-1]);const input=card.querySelector('input');input.checked=item.kode===selected;input.onchange=()=>renderLevels(item.kode,[]);grid.append(card)})}
+    function renderLevels(kode,checked){const info=startData.daftarJenjang.find(item=>item.kode===kode);const grid=document.getElementById('levelGrid');grid.replaceChildren();info.tingkat.forEach(level=>{const card=optionCard('checkbox','examLevel',level,'Tingkat '+level,'Kelas '+ROMAWI[Number(level)]+' / '+level);const input=card.querySelector('input');input.checked=checked.includes(level);input.onchange=updateLevelState;grid.append(card)});updateLevelState()}
+    function selectedLevels(){return Array.from(document.querySelectorAll('input[name="examLevel"]:checked')).map(input=>input.value).sort((a,b)=>a-b)}
+    function updateLevelState(){const levels=selectedLevels();document.querySelectorAll('input[name="examLevel"]').forEach(input=>{input.disabled=!input.checked&&levels.length>=3});const hint=document.getElementById('levelHint');hint.textContent=levels.length===0?'Pilih satu sampai tiga tingkat.':levels.length===1?'Satu tingkat: setiap ruang diisi satu tingkat.':levels.length===2?'Dua tingkat: tiap ruang dibagi sisi kiri dan kanan.':'Tiga tingkat: ruang dipasangkan bergantian antar tingkat (maksimal tiga).'}
     function loadStart(){
       google.script.run.withSuccessHandler(data=>{
-        const radio=document.querySelector('input[name="examMode"][value="'+data.mode+'"]');if(radio)radio.checked=true;
+        startData=data;renderJenjang(data.jenjang);renderLevels(data.jenjang,data.mode.split('-'));
         document.getElementById('examName').value=data.namaUjian;document.getElementById('schoolYear').value=data.tahunPelajaran;
         document.getElementById('continue').disabled=false;
       }).withFailureHandler(error=>{const message=document.getElementById('startMessage');message.className='error';message.textContent=error.message||String(error)}).getDataMulai();
     }
     function continueToInput(){
-      const mode=document.querySelector('input[name="examMode"]:checked');const namaUjian=document.getElementById('examName').value.trim();const tahunPelajaran=document.getElementById('schoolYear').value.trim();const button=document.getElementById('continue');
-      const message=document.getElementById('startMessage');if(!mode||!namaUjian||!tahunPelajaran){message.className='error';message.textContent='Pilih tingkat ujian dan lengkapi nama serta tahun pelajaran.';return}
+      const jenjang=document.querySelector('input[name="jenjang"]:checked');const levels=selectedLevels();const namaUjian=document.getElementById('examName').value.trim();const tahunPelajaran=document.getElementById('schoolYear').value.trim();const button=document.getElementById('continue');
+      const message=document.getElementById('startMessage');if(!jenjang||!levels.length||!namaUjian||!tahunPelajaran){message.className='error';message.textContent='Pilih jenjang, minimal satu tingkat ujian, dan lengkapi nama serta tahun pelajaran.';return}
       button.disabled=true;message.className='';message.textContent='Menyimpan pilihan…';
-      google.script.run.withSuccessHandler(()=>{message.className='';message.textContent='';document.getElementById('startScreen').hidden=true;document.getElementById('inputScreen').hidden=false;document.getElementById('result').textContent='';setStep(1)}).withFailureHandler(error=>{message.className='error';message.textContent=error.message||String(error);button.disabled=false}).simpanMulai({mode:mode.value,namaUjian,tahunPelajaran});
+      google.script.run.withSuccessHandler(()=>{message.className='';message.textContent='';document.getElementById('startScreen').hidden=true;document.getElementById('inputScreen').hidden=false;document.getElementById('result').textContent='';setStep(1)}).withFailureHandler(error=>{message.className='error';message.textContent=error.message||String(error);button.disabled=false}).simpanMulai({jenjang:jenjang.value,mode:levels.join('-'),namaUjian,tahunPelajaran});
     }
     function backToStart(){document.getElementById('continue').disabled=false;document.getElementById('startMessage').textContent='';document.getElementById('inputScreen').hidden=true;document.getElementById('startScreen').hidden=false;setStep(0)}
     function validateData(){
@@ -72,7 +75,7 @@
       function finish(){button.disabled=false;button.textContent='Validasi & Rapikan Data';}
       function showResult(data){
         const summary=document.createElement('div');summary.className='summary';
-        summary.textContent='Siswa: '+data.total+' · Tingkat: '+Object.keys(data.counts).sort().map(key=>key+' ('+data.counts[key]+')').join(', ')+' · Rombel: '+Object.keys(data.byClass).sort().map(key=>key+' ('+data.byClass[key]+')').join(', ');
+        summary.textContent='Siswa: '+data.total+' · Tingkat: '+Object.keys(data.counts).sort((a,b)=>a-b).map(key=>key+' ('+data.counts[key]+')').join(', ')+' · Rombel: '+Object.keys(data.byClass).sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).map(key=>key+' ('+data.byClass[key]+')').join(', ');
         result.appendChild(summary);
         if(data.fixes.length){const title=document.createElement('b');title.textContent='Perbaikan otomatis ('+data.fixes.length+')';result.appendChild(title);const list=document.createElement('ul');data.fixes.forEach(fix=>{const li=document.createElement('li');li.className='fix';li.textContent='Baris '+fix.row+' · '+fix.field+': “'+fix.before+'” → “'+fix.after+'”';list.appendChild(li)});result.appendChild(list)}
         if(data.issues.length){const title=document.createElement('b');title.textContent='Perlu diperbaiki ('+data.issues.length+' baris)';result.appendChild(title);data.issues.forEach(issue=>{const box=document.createElement('div');box.className='error';box.textContent='Baris '+issue.row+': '+issue.messages.join(' ');result.appendChild(box)})}
