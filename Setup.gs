@@ -57,16 +57,16 @@ function _protectHeader(sheet) {
 
 function _seedConfig(sheet) {
   const defaults = [
-    ['nama_sekolah', 'SMP NEGERI 3 KOTA SERANG'],
-    ['alamat_sekolah', 'Jl. Ki Sahal No. 3, Lopang - Serang, Kota Serang 42113'],
+    ['nama_sekolah', ''],
+    ['alamat_sekolah', ''],
     ['nama_ujian', 'Penilaian Sumatif Akhir Tahun'],
-    ['tahun_pelajaran', '2025/2026'],
+    ['tahun_pelajaran', ''],
     ['jenjang', 'SMP'],
     ['mode_tingkat', '7-8'],
     ['tanggal_cetak', ''],
-    ['kota', 'Serang'],
-    ['jabatan_kepala_sekolah', 'PLT Kepala Sekolah'],
-    ['nama_kepala_sekolah', 'Isi Nama Kepala Sekolah'],
+    ['kota', ''],
+    ['jabatan_kepala_sekolah', 'Kepala Sekolah'],
+    ['nama_kepala_sekolah', ''],
     ['nip_kepala_sekolah', ''],
     ['ttd_kepala_data_uri', ''],
     ['pola_kursi', '1'],
@@ -102,18 +102,7 @@ function _simpanConfigEntries(values) {
   if (missing.length) sheet.getRange(sheet.getLastRow() + 1, 1, missing.length, 2).setValues(missing);
 }
 
+// Jadwal tidak diisi contoh: setiap sekolah mengisi tanggal dan jam ujian sendiri.
 function _seedJadwal(sheet) {
-  if (sheet.getLastRow() > 1) return;
-  sheet.getRange(2, 1, 10, 7).setValues([
-    [1, 'Senin, 20 April 2026', '07.30', '09.30', 'Bahasa Indonesia', 'B. Indo', ''],
-    [2, 'Senin, 20 April 2026', '10.00', '11.30', 'Pendidikan Pancasila', 'Pancasila', ''],
-    [3, 'Selasa, 21 April 2026', '07.30', '09.00', 'Matematika', 'MTK', ''],
-    [4, 'Selasa, 21 April 2026', '09.30', '11.30', 'PABP', 'PABP', ''],
-    [5, 'Rabu, 22 April 2026', '07.30', '09.00', 'Bahasa Inggris', 'B. Ing', ''],
-    [6, 'Rabu, 22 April 2026', '09.30', '11.30', 'Informatika', 'Info', ''],
-    [7, 'Kamis, 23 April 2026', '07.30', '09.00', 'IPS', 'IPS', ''],
-    [8, 'Kamis, 23 April 2026', '09.30', '11.30', 'PJOK', 'PJOK', ''],
-    [9, "Jum'at, 24 April 2026", '07.30', '09.00', 'IPA', 'IPA', ''],
-    [10, "Jum'at, 24 April 2026", '09.30', '11.30', 'Prakarya', 'Prakarya', '']
-  ]);
+  return;
 }

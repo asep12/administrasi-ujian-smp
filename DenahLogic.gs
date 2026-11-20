@@ -114,6 +114,8 @@ function getDataDenah() {
 }
 
 function _logoDataUri() {
+  const uploaded = _logoSekolahValue(_bacaConfig().logo_sekolah_data_uri);
+  if (uploaded) return uploaded;
   if (typeof LOGO_SEKOLAH_BASE64 === 'string' && LOGO_SEKOLAH_BASE64) return 'data:image/png;base64,' + LOGO_SEKOLAH_BASE64;
   const sheet = SpreadsheetApp.getActive().getSheetByName('ASSET');
   const value = sheet ? sheet.getRange('A2').getDisplayValue().trim() : '';
@@ -122,6 +124,49 @@ function _logoDataUri() {
     throw new Error('Logo di ASSET bukan base64 PNG yang valid atau melebihi batas 50.000 karakter.');
   }
   return 'data:image/png;base64,' + value;
+}
+
+// Logo yang diunggah lewat aplikasi, disimpan di CONFIG (batas sel 50.000 karakter).
+function _logoSekolahValue(value) {
+  value = String(value || '').trim();
+  if (!value) return '';
+  if (value.length > 50000 || !/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    throw new Error('Logo sekolah harus berupa gambar PNG/JPG/WebP yang ukurannya tidak melebihi batas penyimpanan.');
+  }
+  return value;
+}
+
+function getLogoSekolah() {
+  const uploaded = _logoSekolahValue(_bacaConfig().logo_sekolah_data_uri);
+  return { logoDataUri: uploaded || _logoDataUri(), uploaded: Boolean(uploaded) };
+}
+
+function simpanLogoSekolah(dataUri) {
+  const logo = _logoSekolahValue(dataUri);
+  if (!logo) throw new Error('Pilih file logo terlebih dahulu.');
+  const lock = LockService.getDocumentLock();
+  if (!lock.tryLock(10000)) throw new Error('Penyimpanan sedang diproses. Coba lagi sebentar.');
+  try {
+    _simpanConfigEntries({ logo_sekolah_data_uri: logo });
+    return { saved: true };
+  } catch (error) {
+    throw new Error('Logo sekolah gagal disimpan: ' + error.message);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function hapusLogoSekolah() {
+  const lock = LockService.getDocumentLock();
+  if (!lock.tryLock(10000)) throw new Error('Penyimpanan sedang diproses. Coba lagi sebentar.');
+  try {
+    _simpanConfigEntries({ logo_sekolah_data_uri: '' });
+    return { removed: true };
+  } catch (error) {
+    throw new Error('Logo sekolah gagal dihapus: ' + error.message);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function _signatureDataUri(value) {
@@ -195,7 +240,7 @@ function _konfigurasiDenah() {
     year: values.tahun_pelajaran || '',
     exam: values.nama_ujian || '',
     address: values.alamat_sekolah || '',
-    city: values.kota || 'Serang',
+    city: values.kota || '',
     headTitle: values.jabatan_kepala_sekolah || '',
     headName: values.nama_kepala_sekolah || '',
     headNip: values.nip_kepala_sekolah || '',

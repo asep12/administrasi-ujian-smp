@@ -61,7 +61,7 @@
   <main>
     <nav class="steps" aria-label="Tahapan aplikasi"><span class="step">Mulai</span><span class="step">Input Siswa</span><span class="step">Bagi Ruang</span><span class="step">Pola Kursi</span><span class="step active">Cetak</span></nav>
     <h1>Kartu peserta</h1>
-    <p>Centang kartu yang ingin dicetak, pilih ruang bila perlu, lalu cetak atau simpan sebagai PDF. Ukuran kertas F4, enam kartu per halaman.</p>
+    <p>Centang kartu yang ingin dicetak, pilih tingkat atau ruang bila perlu, lalu cetak atau simpan sebagai PDF. Ukuran kertas F4, enam kartu per halaman. Kartu diurutkan per tingkat, dan setiap tingkat mulai di halaman baru agar bisa dicetak di kertas berwarna berbeda.</p>
     <section class="controls" aria-label="Pengaturan cetak kartu">
       <div class="docs">
         <label><input type="checkbox" id="docUjian" checked onchange="rebuild()"> Kartu Ujian</label>
@@ -70,6 +70,7 @@
         <label><input type="checkbox" id="docMeja" onchange="rebuild()"> Kartu Meja</label>
       </div>
       <label class="field">Halaman cadangan<input id="backupPages" type="number" min="0" max="20" step="1" value="2" disabled onchange="rebuild()"></label>
+      <label class="field">Tingkat<select id="levelScope" onchange="rebuild()"><option value="all">Semua tingkat</option></select></label>
       <label class="field">Ruang<select id="roomScope" onchange="rebuild()"><option value="all">Semua ruang</option></select></label>
        <label class="field">Tanggal cetak<input id="printDate" type="text" placeholder="20 April 2026" onchange="rebuild()"></label>
        <label class="field">TTD Kepala Sekolah<input id="headSignature" type="file" accept="image/png,image/jpeg,image/webp" onchange="saveSignature(this)"></label><span id="signatureStatus" class="signature-status"></span>
@@ -96,6 +97,8 @@
         $('backupPages').value=String(result.config.backupPages);
         const select=$('roomScope');
         result.rooms.forEach(room=>{const option=document.createElement('option');option.value=String(room.number);option.textContent='Ruang '+String(room.number).padStart(3,'0');select.append(option)});
+        const levels=[...new Set(result.rooms.flatMap(room=>room.students.map(student=>String(student.level||''))))].filter(Boolean).sort((a,b)=>a-b);
+        levels.forEach(level=>{const option=document.createElement('option');option.value=level;option.textContent='Tingkat '+level;$('levelScope').append(option)});
         toggleBackup();rebuild();
       }).withFailureHandler(showError).getDataKartu();
     }
@@ -149,15 +152,18 @@
     function rebuild(){
       if(!data)return;
       const kinds=selectedKinds(),blank=$('docCadangan').checked,rooms=data.rooms.filter(room=>$('roomScope').value==='all'||String(room.number)===$('roomScope').value);
-      const students=[];rooms.forEach(room=>room.students.forEach(student=>students.push(Object.assign({},student,{room:room.number}))));
+      const levelScope=$('levelScope').value;
+      const students=[];rooms.forEach(room=>room.students.forEach(student=>{if(levelScope==='all'||String(student.level)===levelScope)students.push(Object.assign({},student,{room:room.number}))}));
+      // Urut per tingkat, lalu ruang dan urutan kursi (sort stabil menjaga urutan kursi dari server).
+      students.sort((a,b)=>(Number(a.level)||0)-(Number(b.level)||0)||a.room-b.room);
       const pagesEl=$('pages');pagesEl.textContent='';
       const totalCards=students.length*kinds.length;
       if(!totalCards&&!blank){$('pageInfo').textContent='Tidak ada kartu yang dipilih.';$('printButton').disabled=true;return}
-      let cards=[];
-      if(totalCards){students.forEach(student=>kinds.forEach(kind=>cards.push(makeCard(kind,student))))}
-      const dataPages=[];for(let i=0;i<cards.length;i+=6)dataPages.push(cards.slice(i,i+6));
+      // Setiap tingkat dimulai di halaman baru, jadi satu lembar tidak pernah berisi dua tingkat.
+      const groups=[];students.forEach(student=>{const level=String(student.level||'');let group=groups[groups.length-1];if(!group||group.level!==level){group={level,cards:[]};groups.push(group)}kinds.forEach(kind=>group.cards.push(makeCard(kind,student)))});
+      const allPages=[];let pageNumber=0;
+      groups.forEach(group=>{for(let i=0,n=1;i<group.cards.length;i+=6,n++){pageNumber++;allPages.push({page:group.cards.slice(i,i+6),label:'Halaman '+pageNumber+' · '+(group.level?'Tingkat '+group.level+' · lembar '+n:'Tanpa tingkat')})}});
       const blankPages=blank?Math.max(0,Number($('backupPages').value)||0):0;
-      const allPages=dataPages.map((page,index)=>({page,label:'Halaman '+(index+1)}));
       for(let i=0;i<blankPages;i++)allPages.push({page:[],label:'Kartu cadangan '+(i+1),blank:true});
       allPages.forEach((entry,index)=>{
         const wrapper=document.createElement('div');
@@ -170,8 +176,9 @@
         page.append(sheet);wrapper.append(label,page);pagesEl.append(wrapper);
       });
       const pageWords=allPages.length===1?'1 halaman':allPages.length+' halaman';
-      const name=$('roomScope').value==='all'?'Semua ruang':'Ruang '+String($('roomScope').value).padStart(3,'0');
-      $('pageInfo').textContent=name+' · '+pageWords+' · F4 (21,6 × 35,6 cm)';
+      const name=($('levelScope').value==='all'?'Semua tingkat':'Tingkat '+$('levelScope').value)+' · '+($('roomScope').value==='all'?'Semua ruang':'Ruang '+String($('roomScope').value).padStart(3,'0'));
+      const perLevel=groups.length>1?' ('+groups.map(group=>'Tingkat '+group.level+': '+Math.ceil(group.cards.length/6)+' hlm').join(', ')+')':'';
+      $('pageInfo').textContent=name+' · '+pageWords+perLevel+' · F4 (21,6 × 35,6 cm)';
       $('printButton').disabled=!allPages.length;
       setZoom();
     }

@@ -14,6 +14,7 @@ function getDataKartu() {
             induk: student.induk,
             name: student.name,
             className: student.className,
+            level: student.level,
             participant: student.participant,
             order: student.order,
             side: student.side

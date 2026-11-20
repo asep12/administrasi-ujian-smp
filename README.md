@@ -34,15 +34,17 @@ Untuk kelas SMA dengan jurusan, beri spasi atau tanda pemisah setelah angka Roma
 
 ## Mengganti logo sekolah
 
-Logo utama aplikasi berada di file `Logo.gs`, pada baris:
+Cara paling mudah: buka layar **Mulai**, lalu pada bagian **Logo sekolah** pilih file gambar (PNG, JPG, atau WebP). Logo itu disimpan di sheet `CONFIG` dan dipakai di semua dokumen. Tombol **Hapus logo unggahan** mengembalikan logo bawaan. Cara di bawah ini tetap berlaku sebagai alternatif.
+
+Repositori ini tidak berisi logo atau data sekolah. `LOGO_SEKOLAH_BASE64` di `Logo.gs` dikosongkan. Jika ingin logo bawaan tanpa mengunggah lewat aplikasi, isi konstanta itu dengan teks Base64 gambar PNG:
 
 ```javascript
 const LOGO_SEKOLAH_BASE64 = '...';
 ```
 
-Logo bawaan ini sengaja tetap menjadi sumber utama agar logo aplikasi tidak berubah hanya karena isi sheet `ASSET` berbeda. Sheet `ASSET!A2` hanya menjadi cadangan.
+Logo unggahan selalu didahulukan. Sheet `ASSET!A2` hanya menjadi cadangan.
 
-### Cara mengubah gambar menjadi Base64 di Windows
+## Cara mengubah gambar menjadi Base64 di Windows
 
 1. Siapkan gambar logo dalam format **PNG**. JPG juga bisa, tetapi PNG lebih baik untuk logo karena latar transparan tetap terjaga.
 2. Letakkan file, misalnya `logo.png`, di Desktop.
