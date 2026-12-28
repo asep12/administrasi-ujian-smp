@@ -137,9 +137,7 @@
     }
        function capacityProblems(d){
        const messages=[];for(const room of data.rooms){
-         if(room.shared){if(room.students.length>d.singleCapacity||room.students.some(student=>student.order>d.singleCapacity))messages.push('Ruang '+room.number+' memiliki '+room.students.length+' siswa atau urutan melebihi kapasitas '+d.singleCapacity+'.');continue}
-        if(room.combined){for(const side of ['kiri','kanan']){const students=room.students.filter(student=>student.side===side),count=students.length;if(count>d.rows*d.tables||students.some(student=>student.order>d.rows*d.tables))messages.push('Ruang '+room.number+' sisi '+side+' berisi '+count+' siswa atau urutan melebihi kapasitas '+(d.rows*d.tables)+'.')}}
-        else if(room.students.length>d.singleCapacity||room.students.some(student=>student.order>d.singleCapacity))messages.push('Ruang tunggal '+room.number+' berisi '+room.students.length+' siswa atau urutan melebihi kapasitas '+d.singleCapacity+'.');
+         if(room.students.length>d.singleCapacity||room.students.some(student=>student.order>d.singleCapacity))messages.push('Ruang '+room.number+' berisi '+room.students.length+' siswa atau urutan melebihi kapasitas '+d.singleCapacity+'.');
        }return messages;
       }
     function buildRoom(room,d,print){
@@ -155,9 +153,7 @@
       card.append(meta);
        const frontRow=document.createElement('div');frontRow.className=print?'print-front-row':'front-row';const front=document.createElement('div');front.className=print?'print-front':'front';const frontLabel=document.createElement('span');frontLabel.textContent='PENGAWAS'+(room.supervisor?' · '+room.supervisor:'');front.append(frontLabel);const doorRow=document.createElement('div');doorRow.className=print?'print-door':'door-row';const door=document.createElement('span');door.className='door';door.textContent='PINTU';doorRow.append(door);frontRow.append(front,doorRow);card.append(frontRow);
        const panels=document.createElement('div');panels.className=print?'print-panels':'seat-panels';panels.classList.add('single-panel');
-        if(room.shared){
-          panels.append(buildCombinedPanel(room,d,print));
-       }else if(room.combined){
+       if(room.combined){
          panels.append(buildCombinedPanel(room,d,print));
         }else panels.append(buildPanel('Tingkat '+leftGrade,room.students,d.rows,d.tables,d,print));
          card.append(panels);
@@ -169,21 +165,22 @@
         const left=room.students.filter(student=>student.side==='kiri').sort((a,b)=>a.order-b.order);
         const right=room.students.filter(student=>student.side==='kanan').sort((a,b)=>a.order-b.order);
         const rows=Math.max(d.rows,Math.ceil(Math.max(left.length,right.length)/d.tables));
-        const leftMatrix=buildSeatMatrix(left,seatNumberFor(room,left),rows,d.tables,pattern,direction);
-        const rightMatrix=buildSeatMatrix(right,seatNumberFor(room,right),rows,d.tables,pattern,direction);
+        const leftMatrix=buildSeatMatrix(left,rows,d.tables,pattern,direction);
+        const rightMatrix=buildSeatMatrix(right,rows,d.tables,pattern,direction);
         const combined=leftMatrix.map((row,index)=>row.map((seat,column)=>[seat,rightMatrix[index][column]]));
         panel.append(renderDenahTable(combined,print));return panel;
       }
      function buildPanel(title,students,rows,tables,d,print){
        const panel=document.createElement('div');panel.className='seat-panel'+(print?' print-panel':'');const h=document.createElement('h4');h.textContent=title;panel.append(h);
-       const seatRows=Math.max(rows,Math.ceil(students.length/(tables*d.seats)));const matrix=buildSeatMatrix(students,student=>student.order,seatRows,tables*d.seats,pattern,direction);const groups=matrix.map(row=>Array.from({length:tables},(_,index)=>row.slice(index*d.seats,index*d.seats+d.seats)));
+       const seatRows=Math.max(rows,Math.ceil(students.length/(tables*d.seats)));const matrix=buildSeatMatrix(students,seatRows,tables*d.seats,pattern,direction);const groups=matrix.map(row=>Array.from({length:tables},(_,index)=>row.slice(index*d.seats,index*d.seats+d.seats)));
        panel.append(renderDenahTable(groups,print));return panel;
      }
-     function seatNumberFor(room,students){const isRight=students[0]&&students[0].side==='kanan';return student=>isRight&&room.shared?student.order-room.leftCount:student.order}
-      function buildSeatMatrix(students,numberFor,rows,columns,mode,from){
+      // Nomor yang tampil = student.order, sama dengan "KURSI" di kartu meja.
+      function buildSeatMatrix(students,rows,columns,mode,from){
         const matrix=Array.from({length:rows},()=>Array(columns).fill(null));
-        const layoutRows=Math.max(1,Math.ceil(students.length/columns));const slots=[];for(let n=1;n<=layoutRows*columns;n++){const pos=seatPosition(n,layoutRows,columns,mode,from);if(pos)slots.push({pos,n})}slots.sort((a,b)=>a.pos.row-b.pos.row||a.n-b.n);const used=slots.slice(0,students.length);const compactNo=new Map(used.slice().sort((a,b)=>a.n-b.n).map((slot,index)=>[slot,index+1]));
-        students.slice().sort((a,b)=>numberFor(a)-numberFor(b)).forEach((student,index)=>{const slot=used[index];if(slot)matrix[slot.pos.row][slot.pos.col]={student,no:compactNo.get(slot)}});
+        const layoutRows=Math.max(1,Math.ceil(students.length/columns));const slots=[];for(let n=1;n<=layoutRows*columns;n++){const pos=seatPosition(n,layoutRows,columns,mode,from);if(pos)slots.push({pos,n})}slots.sort((a,b)=>a.pos.row-b.pos.row||a.n-b.n);const used=slots.slice(0,students.length);const ordered=used.slice().sort((a,b)=>a.n-b.n);
+        // Peserta diisikan mengikuti urutan pola (bukan per baris), sehingga nomor kursi dan nomor peserta selalu searah.
+        students.slice().sort((a,b)=>a.order-b.order).forEach((student,index)=>{const slot=ordered[index];if(slot)matrix[slot.pos.row][slot.pos.col]={student,no:student.order}});
         return matrix;
       }
      function renderDenahTable(rows,print){

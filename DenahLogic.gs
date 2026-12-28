@@ -39,8 +39,7 @@ function getDataDenah() {
       leftLevel: row[1], leftCount: Number(row[2]) || 0,
       rightLevel: row[3], rightCount: Number(row[4]) || 0,
       supervisor: row[5], students: [],
-      combined: Boolean(row[1] && row[3]),
-      shared: Boolean(row[1] && row[3] && (Number(row[2]) > Math.floor(_kapasitasDenah().single / 2) || Number(row[4]) > Math.floor(_kapasitasDenah().single / 2)))
+      combined: Boolean(row[1] && row[3])
     }));
     if (!rooms.length) return { valid: false, message: 'Belum ada pembagian ruang. Selesaikan Tahap 2 terlebih dahulu.', config, rooms: [], issues: [] };
     const roomByNumber = new Map();
@@ -94,10 +93,10 @@ function getDataDenah() {
         if (leftStudents.length !== room.leftCount + room.rightCount) issues.push('Jumlah siswa ruang tunggal ' + room.number + ' tidak sesuai dengan RUANG.');
         if (leftStudents.length > singleCapacity) capacityIssues.push('Ruang tunggal ' + room.number + ' melebihi kapasitas ' + singleCapacity + '.');
       }
-       const capacity = room.shared ? singleCapacity : room.combined ? sideCapacity : singleCapacity;
-      room.overflow = room.students.filter(student => student.order > capacity);
+      // Di ruang gabungan nomor sisi kanan bisa melanjutkan sisi kiri (misalnya 21-40), jadi batasnya kapasitas seluruh ruang.
+      room.overflow = room.students.filter(student => student.order > singleCapacity);
       if (room.overflow.length) capacityIssues.push('Ruang ' + room.number + ' memiliki ' + room.overflow.length + ' siswa di luar kapasitas denah.');
-       const seatLists = room.shared ? [room.students] : room.combined ? [leftStudents, rightStudents] : [room.students];
+      const seatLists = room.combined ? [leftStudents, rightStudents] : [room.students];
       seatLists.forEach(list => {
         const seen = new Set();
         list.forEach(student => {
